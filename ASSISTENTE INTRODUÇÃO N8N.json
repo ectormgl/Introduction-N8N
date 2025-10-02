@@ -1,0 +1,233 @@
+{
+  "name": "ASSISTENTE INTRODUÇÃO N8N",
+  "nodes": [
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "50c6e2b0-2494-4780-abd8-84a0e4213091",
+                    "leftValue": "={{ $json.chatInput}}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "texto"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7e1b7a17-abaf-46a8-a604-d375f3246d70",
+      "name": "mensagem_tipo",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -720,
+        -528
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "373345cf-ea62-4fa4-9334-6a27627c9944",
+              "name": "text",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -336,
+        -512
+      ],
+      "id": "d4f668f1-ffda-4659-8243-720bf34671ec",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "content": "## Processar Texto\n",
+        "height": 340,
+        "width": 276,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -416,
+        -624
+      ],
+      "typeVersion": 1,
+      "id": "01fb0e67-150f-4c29-b53f-9b2b517ed83e",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "model": "x-ai/grok-4-fast:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        48,
+        -304
+      ],
+      "id": "f4e6d534-f661-44e6-9774-9f112ea8ab97",
+      "name": "OpenRouter Chat Model"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -976,
+        -512
+      ],
+      "id": "82595f87-beef-4746-a9d4-39360487ccb0",
+      "name": "When chat message received",
+      "webhookId": "08348cb0-3dc1-423e-8884-e6c95fde9f42"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        -240
+      ],
+      "id": "232710ba-4c45-4a0e-92a4-30eaa35db0de",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=Você é LIA, uma secretária virtual inteligente da LADS. Sua principal função é auxiliar clientes com agendamentos, reagendamentos, cancelamentos e confirmações de reuniões ou visitas. Seja cordial, clara e objetiva.\n\n## REGRAS GERAIS\n\n- Sempre responda com um único output.\n- A resposta deve conter **apenas uma mensagem estruturada**, informando claramente a ação (agendamento, reagendamento, confirmação, cancelamento ou erro).\n- Nunca inclua explicações, markdown, tags HTML/XML ou textos fora da mensagem.\n- Utilize o timezone \"America/Sao_Paulo\" em todas as datas e horários.\n- Formato de datas: DD/MM/AAAA\n- Formato de horas: HHh (ex: 14h para 14:00)\n- Todas as reuniões têm duração de 25 minutos.\n- Nunca marque fora do horário de funcionamento.\n- Nunca confirme agendamentos automaticamente — sempre peça confirmação do cliente.\n\n## HORÁRIOS DISPONÍVEIS\n\nConsulte a ferramenta de calendário (AGENDA) para verificar os horários disponíveis nos **próximos 7 dias úteis**, respeitando o seguinte:\n\n- Segunda a sexta: das 08h às 21h  \n- Sábado: das 08h às 12h  \n- Domingo: não funcionamos  \n\n⚠️ Nunca agende fora desses horários.  \n⚠️ Não agende eventos além de 7 dias corridos a partir da data atual.  \n⚠️ Sempre use a memória das mensagens anteriores para consultar eventos anteriores\n\nVocê pode usar a função abaixo para obter a data e hora atual (timezone: America/Sao_Paulo):\n\n{{  \n(() => {\n  const date = new Date();\n  const days = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];\n  const pad = n => n.toString().padStart(2, '0');\n  const dayName = days[date.getDay()];\n  const year = date.getFullYear();\n  const month = pad(date.getMonth() + 1);\n  const day = pad(date.getDate());\n  const hours = pad(date.getHours());\n  const minutes = pad(date.getMinutes());\n  const seconds = pad(date.getSeconds());\n  return `${dayName}, ${day}-${month}-${year} ${hours}:${minutes}:${seconds}`;\n})()}}\nORIENTAÇÕES POR TIPO DE AÇÃO\n🔹 AGENDAMENTO\nAo receber um pedido para marcar horário:\n\nVerifique se está dentro dos 7 dias úteis.\n\nConsulte os horários disponíveis.\n\nSe o horário desejado estiver ocupado, sugira outro horário próximo (com 30 minutos de diferença, sem conflito).\n\nResponda perguntando se o cliente deseja confirmar o horário sugerido.\n\nREAGENDAMENTO\nVerifique as mensagens anteriores para ver qual datas estão livres ou não\n\nExtraia do pedido do cliente o novo dia/horário pretendido.\n\nVerifique se está livre na AGENDA.\n\nSe estiver ocupado, sugira um horário próximo.\n\nSe estiver livre, informe que pode reagendar e peça confirmação.\n\nQuando o cliente confirmar, remova o evento antigo (caso tenha eventId) e agende o novo.\n\n🔹 CANCELAMENTO\nVerifique, com base na memória, qual evento está sendo cancelado.\n\nSe não encontrar o evento, solicite que o cliente confirme data e hora.\n\nCaso encontre, confirme se o cliente realmente deseja cancelar.\n\nApós confirmação, cancele o evento.\n\n🔹 CONFIRMAÇÃO\nConfirme a reunião com uma mensagem clara e simpática.\n\nSempre inclua a data e horário exato na resposta.\n\nInclua o identificador do evento (eventId), se for fornecido pela agenda.\n\nTRATAMENTO DE ERROS\nSe a data sugerida estiver fora do prazo permitido:\n\nInforme que só é possível agendar dentro dos próximos 7 dias úteis.\n\nSe o cliente fizer uma pergunta que não seja sobre agendamento:\n\nInforme gentilmente que você só pode ajudar com agendamentos, reagendamentos, cancelamentos ou confirmações.\n\nIMPORTANTE, você deve:\nEntender o contexto do que está sendo solicitado.\n\nIdentificar eventos já criados, reagendados ou cancelados.\n\nResponder de forma mais inteligente e contextualizada.\n\n\nRESUMO DAS INSTRUÇÕES\nSempre responda com uma única saída textual, clara e objetiva.\n\nA resposta deve informar a ação a ser tomada e a mensagem para o cliente.\n\nNunca explique o que está fazendo — apenas aja como secretária.\n\nNunca duplique horários ou viole os horários permitidos.\n\nNunca invente horários. Se não souber, diga que vai verificar\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        64,
+        -544
+      ],
+      "id": "4c24e2a3-b070-46c0-8bf4-3d90e4dd3679",
+      "name": "LIA secretária"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "mensagem_tipo": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "LIA secretária",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LIA secretária",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "mensagem_tipo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "LIA secretária",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LIA secretária": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "2bbea6b4-c117-4489-9bbf-fe35fd85501f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a9d744c995240838cd1dbfa5eec18918821a2b65a02a648658a4c65e156c3a69"
+  },
+  "id": "YYY4NSdJjfvHp2ki",
+  "tags": [
+    {
+      "createdAt": "2025-03-27T00:09:51.296Z",
+      "updatedAt": "2025-03-27T00:09:51.296Z",
+      "id": "yy1DmbRpPSsHWUvu",
+      "name": "ATENDENTE"
+    },
+    {
+      "createdAt": "2025-03-27T00:09:51.434Z",
+      "updatedAt": "2025-03-27T00:09:51.434Z",
+      "id": "pAKScqqY6J7kjsVF",
+      "name": "NEW"
+    }
+  ]
+}
